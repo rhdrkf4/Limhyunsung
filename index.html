@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#09131f">
+  <title>실시간 온습도 모니터</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: "Segoe UI", "Malgun Gothic", sans-serif;
+      background: #09131f;
+      color: #e8f0fb;
+      font-synthesis: none;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      min-width: 320px;
+      min-height: 100vh;
+      margin: 0;
+      display: grid;
+      place-items: center;
+      padding: 32px 18px;
+      background:
+        radial-gradient(ellipse at 50% 0%, #172a40 0%, transparent 58%),
+        #09131f;
+    }
+
+    .app {
+      width: min(100%, 760px);
+    }
+
+    .eyebrow {
+      margin: 0 0 10px;
+      color: #7d9bbd;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.18em;
+      text-align: center;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      margin: 0 0 30px;
+      font-size: clamp(24px, 6vw, 32px);
+      letter-spacing: -0.04em;
+      text-align: center;
+    }
+
+    .lcd-frame {
+      position: relative;
+      padding: 24px;
+      border: 1px solid #34475d;
+      border-radius: 20px;
+      background: linear-gradient(145deg, #263a50, #152437 75%);
+      box-shadow:
+        0 24px 60px #0007,
+        inset 0 1px 0 #ffffff17,
+        inset 0 -3px 8px #0005;
+    }
+
+    .lcd-frame::before,
+    .lcd-frame::after {
+      position: absolute;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #0b1521;
+      box-shadow: inset 0 1px 2px #000a, 0 1px 0 #ffffff22;
+      content: "";
+    }
+
+    .lcd-frame::before {
+      top: 10px;
+      left: 10px;
+    }
+
+    .lcd-frame::after {
+      right: 10px;
+      bottom: 10px;
+    }
+
+    .lcd-label {
+      display: flex;
+      justify-content: space-between;
+      margin: 0 2px 10px;
+      color: #a7bdd3;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+    }
+
+    .status-dot {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      margin-right: 6px;
+      border-radius: 50%;
+      background: #70e0a1;
+      box-shadow: 0 0 9px #70e0a188;
+      vertical-align: 1px;
+    }
+
+    .lcd-screen {
+      display: grid;
+      gap: 7px;
+      padding: clamp(14px, 4vw, 22px);
+      overflow: hidden;
+      border: 1px solid #2b79a5;
+      border-radius: 8px;
+      background:
+        linear-gradient(135deg, #a2dcf5, #82c9eb 55%, #91d5f1);
+      box-shadow:
+        inset 0 3px 10px #164f6c55,
+        0 0 22px #55b8e326;
+      color: #123d51;
+    }
+
+    .lcd-line {
+      min-height: 1.35em;
+      overflow: hidden;
+      font-family: "Courier New", monospace;
+      font-size: clamp(20px, 6vw, 29px);
+      font-weight: 700;
+      letter-spacing: 0.015em;
+      line-height: 1.25;
+      text-shadow: 0 1px 0 #d9f3ff88;
+      white-space: pre;
+    }
+
+    .lcd-line:first-child {
+      font-size: clamp(18px, 5.5vw, 26px);
+    }
+
+    .controls {
+      margin-top: 20px;
+      padding: 24px;
+      border: 1px solid #26384b;
+      border-radius: 16px;
+      background: #111e2c;
+      box-shadow: 0 12px 32px #0003;
+    }
+
+    .controls h2 {
+      margin: 0 0 22px;
+      font-size: 15px;
+      letter-spacing: -0.01em;
+    }
+
+    .control + .control {
+      margin-top: 24px;
+    }
+
+    .control-heading {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 12px;
+      font-size: 14px;
+    }
+
+    output {
+      color: #8bcfff;
+      font-family: "Courier New", monospace;
+      font-size: 17px;
+      font-weight: 700;
+    }
+
+    input[type="range"] {
+      display: block;
+      width: 100%;
+      height: 6px;
+      margin: 0;
+      border-radius: 999px;
+      background: #34485d;
+      cursor: pointer;
+      accent-color: #57baf2;
+    }
+
+    input[type="range"]:focus-visible {
+      outline: 2px solid #8bcfff;
+      outline-offset: 6px;
+    }
+
+    .range-labels {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 9px;
+      color: #8296aa;
+      font-size: 11px;
+    }
+
+    .hint {
+      margin: 20px 0 0;
+      color: #8296aa;
+      font-size: 12px;
+      line-height: 1.6;
+      text-align: center;
+    }
+
+    .time-panel {
+      padding: 24px;
+      border: 1px solid #26384b;
+      border-radius: 16px;
+      background: linear-gradient(135deg, #142437, #101b29);
+      text-align: center;
+    }
+
+    .panel-label {
+      margin: 0 0 12px;
+      color: #91a7bd;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+    }
+
+    .large-time {
+      margin: 0;
+      color: #eaf5ff;
+      font-family: "Courier New", monospace;
+      font-size: clamp(48px, 12vw, 82px);
+      font-variant-numeric: tabular-nums;
+      font-weight: 700;
+      letter-spacing: 0.025em;
+      line-height: 1.05;
+      text-shadow: 0 0 30px #4baaf744;
+    }
+
+    .date-line {
+      margin: 12px 0 0;
+      color: #9eb4ca;
+      font-size: 14px;
+    }
+
+    .readings {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      margin-top: 16px;
+    }
+
+    .reading-card {
+      padding: 22px;
+      border: 1px solid #26384b;
+      border-radius: 16px;
+      background: #111e2c;
+    }
+
+    .reading-title {
+      margin: 0 0 14px;
+      color: #a7bdd3;
+      font-size: 14px;
+    }
+
+    .reading-value {
+      margin: 0;
+      color: #f0f7ff;
+      font-family: "Courier New", monospace;
+      font-size: clamp(38px, 8vw, 58px);
+      font-variant-numeric: tabular-nums;
+      font-weight: 700;
+      letter-spacing: -0.05em;
+      line-height: 1;
+    }
+
+    .reading-value span {
+      margin-left: 5px;
+      color: #8bcfff;
+      font-family: "Segoe UI", "Malgun Gothic", sans-serif;
+      font-size: 20px;
+      font-weight: 500;
+      letter-spacing: 0;
+    }
+
+    .reading-caption {
+      margin: 12px 0 0;
+      color: #8296aa;
+      font-size: 12px;
+    }
+
+    .lcd-frame {
+      margin-top: 16px;
+      padding: 18px;
+      border-radius: 14px;
+    }
+
+    .lcd-screen {
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      padding: 12px 16px;
+    }
+
+    .lcd-line,
+    .lcd-line:first-child {
+      font-size: clamp(14px, 3.5vw, 20px);
+    }
+
+    .lcd-line + .lcd-line {
+      text-align: right;
+    }
+
+    @media (max-width: 520px) {
+      h1 {
+        margin-bottom: 22px;
+      }
+
+      .readings {
+        gap: 10px;
+      }
+
+      .reading-card {
+        padding: 16px 12px;
+      }
+
+      .lcd-screen {
+        grid-template-columns: 1fr;
+      }
+
+      .lcd-line + .lcd-line {
+        text-align: left;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <p class="eyebrow">ESP8266 · DHT11 · KST</p>
+    <h1>실시간 온습도 모니터</h1>
+
+    <section class="time-panel" aria-label="한국 표준시">
+      <p class="panel-label">현재 시각 · KST</p>
+      <p class="large-time" id="clock">00:00:00</p>
+      <p class="date-line" id="date">날짜 불러오는 중</p>
+    </section>
+
+    <section class="readings" aria-label="온도와 습도">
+      <article class="reading-card">
+        <p class="reading-title">온도</p>
+        <p class="reading-value"><span id="temperature-number">27.9</span><span>°C</span></p>
+        <p class="reading-caption">DHT11 온도 측정값</p>
+      </article>
+      <article class="reading-card">
+        <p class="reading-title">습도</p>
+        <p class="reading-value"><span id="humidity-number">32</span><span>%</span></p>
+        <p class="reading-caption">DHT11 상대 습도</p>
+      </article>
+    </section>
+
+    <section class="lcd-frame" aria-label="아두이노 코드의 16x2 LCD 출력">
+      <div class="lcd-label">
+        <span>LCD 1602 출력 형식</span>
+        <span><i class="status-dot" aria-hidden="true"></i>미리보기</span>
+      </div>
+      <div class="lcd-screen" aria-live="polite">
+        <div class="lcd-line" id="lcd-clock">Time 00:00:00</div>
+        <div class="lcd-line" id="reading">T:27.9C H:32%</div>
+      </div>
+    </section>
+
+    <section class="controls" aria-labelledby="controls-title">
+      <h2 id="controls-title">시뮬레이션 센서값</h2>
+      <div class="control">
+        <div class="control-heading">
+          <label for="temperature">온도</label>
+          <output id="temperature-value" for="temperature">27.9°C</output>
+        </div>
+        <input id="temperature" type="range" min="-10" max="50" step="0.1" value="27.9">
+        <div class="range-labels"><span>-10°C</span><span>50°C</span></div>
+      </div>
+      <div class="control">
+        <div class="control-heading">
+          <label for="humidity">습도</label>
+          <output id="humidity-value" for="humidity">32%</output>
+        </div>
+        <input id="humidity" type="range" min="0" max="100" step="1" value="32">
+        <div class="range-labels"><span>0%</span><span>100%</span></div>
+      </div>
+    </section>
+    <p class="hint">시계는 한국 표준시로 갱신됩니다. 온습도는 슬라이더로 바꿔 볼 수 있는 예시값이며, 실제 DHT11 값 연결에는 ESP8266 서버 연동이 필요합니다.</p>
+  </main>
+
+  <script>
+    const clockDisplay = document.getElementById("clock");
+    const dateDisplay = document.getElementById("date");
+    const lcdClockDisplay = document.getElementById("lcd-clock");
+    const readingDisplay = document.getElementById("reading");
+    const temperatureSlider = document.getElementById("temperature");
+    const humiditySlider = document.getElementById("humidity");
+    const temperatureValue = document.getElementById("temperature-value");
+    const humidityValue = document.getElementById("humidity-value");
+    const temperatureNumber = document.getElementById("temperature-number");
+    const humidityNumber = document.getElementById("humidity-number");
+
+    function updateClock() {
+      const now = new Date();
+      const time = new Intl.DateTimeFormat("en-GB", {
+        timeZone: "Asia/Seoul",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        hourCycle: "h23"
+      }).format(now);
+      const date = new Intl.DateTimeFormat("ko-KR", {
+        timeZone: "Asia/Seoul",
+        year: "numeric",
+        month: "long",
+        day: "numeric",
+        weekday: "long"
+      }).format(now);
+      clockDisplay.textContent = time;
+      lcdClockDisplay.textContent = `Time ${time}`;
+      dateDisplay.textContent = date;
+    }
+
+    function updateReadings() {
+      const temperature = Number(temperatureSlider.value).toFixed(1);
+      const humidity = humiditySlider.value;
+      temperatureValue.textContent = `${temperature}°C`;
+      humidityValue.textContent = `${humidity}%`;
+      temperatureNumber.textContent = temperature;
+      humidityNumber.textContent = humidity;
+      readingDisplay.textContent = `T:${temperature}C H:${humidity}%`;
+    }
+
+    temperatureSlider.addEventListener("input", updateReadings);
+    humiditySlider.addEventListener("input", updateReadings);
+
+    updateClock();
+    updateReadings();
+    setInterval(updateClock, 1000);
+  </script>
+</body>
+</html>
